@@ -1,8 +1,9 @@
 #!/bin/bash
-# Jenkins Freestyle -> Build -> Execute shell  (paste this whole file, or: bash ci/jenkins_build.sh)
-# Credential bindings needed: KAGGLE_USERNAME, KAGGLE_KEY (secret texts),
-#                             DH_USER, DH_TOKEN (username/password binding for Docker Hub)
+# Jenkins Freestyle -> Build -> Execute shell
+# Bindings: KAGGLE_JSON (secret file = kaggle-json), DH_USER + DH_TOKEN (dockerhub)
 set -euo pipefail
+export KAGGLE_USERNAME=$(python3 -c "import json,os; print(json.load(open(os.environ['KAGGLE_JSON']))['username'])")
+export KAGGLE_KEY=$(python3 -c "import json,os; print(json.load(open(os.environ['KAGGLE_JSON']))['key'])")
 export PATH=/opt/kaggle-venv/bin:$PATH
 
 BATCH_DS="fa23-bcs-129-batches"
@@ -40,6 +41,7 @@ kaggle datasets version -p stage_batch -m "$BATCH_NAME build $BUILD_NUMBER"
 wait_dataset_ready "$KUSER/$BATCH_DS"
 
 # ---- (2) start retraining on Kaggle (T4 x2) --------------------------------------
+git checkout -- kaggle/
 sed -i "s/KAGGLE_USER/$KUSER/g" kaggle/kernel-metadata.json
 sed -i "s/__BUILD__/$BUILD_NUMBER/" kaggle/train.py
 ACC=""
@@ -112,8 +114,9 @@ META_EOF
   docker push "$IMAGE:latest"
   docker push "$IMAGE:build-$BUILD_NUMBER"
   docker logout
-  docker rm -f food101 || true
-  docker run -d --name food101 --restart always -p ${PORT}:8000 "$IMAGE:build-$BUILD_NUMBER"
+  docker rm -f food || true
+  docker run -d --name food --restart always -p ${PORT}:8000 "$IMAGE:build-$BUILD_NUMBER"
+  docker image prune -f || true
   echo "model deployed"
 else
   echo "model rejected"
