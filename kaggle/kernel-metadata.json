@@ -1,0 +1,17 @@
+{
+  "id": "KAGGLE_USER/fa23-bcs-129-train",
+  "title": "fa23-bcs-129-train",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": [
+    "dansbecker/food-101",
+    "KAGGLE_USER/fa23-bcs-129-batches",
+    "KAGGLE_USER/fa23-bcs-129-ckpt"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
